@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Restaurant {
+  id              String     @id @default(cuid())
+  name            String
+  slug            String     @unique
+  city            String
+  googleReviewUrl String
+  campaigns       Campaign[]
+  createdAt       DateTime   @default(now())
+}
+
+model Campaign {
+  id           String        @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id])
+  name         String
+  slug         String        @unique
+  isActive     Boolean       @default(true)
+  rewards      Reward[]
+  plays        Play[]
+  coupons      Coupon[]
+  events       Event[]
+  createdAt    DateTime      @default(now())
+}
+
+model Reward {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  name        String
+  probability Float    @default(1.0)
+  isActive    Boolean  @default(true)
+  plays       Play[]
+  coupons     Coupon[]
+  createdAt   DateTime @default(now())
+}
+
+model Participant {
+  id        String   @id @default(cuid())
+  firstName String
+  phone     String
+  email     String
+  optin     Boolean  @default(false)
+  plays     Play[]
+  coupons   Coupon[]
+  createdAt DateTime @default(now())
+}
+
+model Play {
+  id            String      @id @default(cuid())
+  campaignId    String
+  campaign      Campaign    @relation(fields: [campaignId], references: [id])
+  rewardId      String
+  reward        Reward      @relation(fields: [rewardId], references: [id])
+  participantId String?
+  participant   Participant? @relation(fields: [participantId], references: [id])
+  ipAddress     String?
+  createdAt     DateTime    @default(now())
+}
+
+model Coupon {
+  id            String      @id @default(cuid())
+  code          String      @unique
+  campaignId    String
+  campaign      Campaign    @relation(fields: [campaignId], references: [id])
+  rewardId      String
+  reward        Reward      @relation(fields: [rewardId], references: [id])
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id])
+  availableAt   DateTime
+  status        CouponStatus @default(PENDING)
+  createdAt     DateTime    @default(now())
+}
+
+model Event {
+  id         String   @id @default(cuid())
+  campaignId String?
+  campaign   Campaign? @relation(fields: [campaignId], references: [id])
+  type       EventType
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+}
+
+enum CouponStatus {
+  PENDING
+  AVAILABLE
+  USED
+  EXPIRED
+}
+
+enum EventType {
+  QR_SCANNED
+  LANDING_VIEW
+  PLAY_CLICKED
+  GOOGLE_REVIEW_CLICKED
+  WHEEL_STARTED
+  WHEEL_COMPLETED
+  REWARD_WON
+  FORM_SUBMITTED
+  COUPON_CREATED
+}
